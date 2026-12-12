@@ -40,35 +40,14 @@ set_label() {
   esac
 }
 
-source_info="$(
-  swift -e '
-import Carbon
-
-func value(_ source: TISInputSource, _ key: CFString) -> String {
-  guard let pointer = TISGetInputSourceProperty(source, key) else { return "" }
-  return Unmanaged<CFTypeRef>.fromOpaque(pointer).takeUnretainedValue() as? String ?? ""
-}
-
-func languages(_ source: TISInputSource) -> String {
-  guard let pointer = TISGetInputSourceProperty(source, kTISPropertyInputSourceLanguages) else { return "" }
-  let value = Unmanaged<CFTypeRef>.fromOpaque(pointer).takeUnretainedValue()
-  return (value as? [String] ?? []).joined(separator: ",")
-}
-
-let source = TISCopyCurrentKeyboardInputSource().takeRetainedValue()
-print(value(source, kTISPropertyInputSourceID))
-print(value(source, kTISPropertyLocalizedName))
-print(languages(source))
-' 2>/dev/null
-)"
-
-if [ -n "$source_info" ]; then
-  source_id="$(echo "$source_info" | sed -n '1p')"
-  source_name="$(echo "$source_info" | sed -n '2p')"
-  source_languages="$(echo "$source_info" | sed -n '3p')"
+if source_info="$("${0%/*}/input-source" 2>/dev/null)" && [ -n "$source_info" ]; then
+  {
+    IFS= read -r source_id
+    IFS= read -r source_name
+    IFS= read -r source_languages
+  } <<< "$source_info"
   set_label "$source_id" "$source_name" "$source_languages"
-  exit 0
+else
+  selected_source="$(defaults read com.apple.HIToolbox AppleSelectedInputSources 2>/dev/null)"
+  set_label "$selected_source" "$selected_source" ""
 fi
-
-selected_source="$(defaults read ~/Library/Preferences/com.apple.HIToolbox.plist AppleSelectedInputSources 2>/dev/null)"
-set_label "$selected_source" "$selected_source" ""

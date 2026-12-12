@@ -32,6 +32,7 @@ sketchybar --default icon.font="Hack Nerd Font:Bold:14.0" \
 
 # --- Events ---
 sketchybar --add event aerospace_workspace_change
+sketchybar --add event input_source_changed com.apple.Carbon.TISNotifySelectedKeyboardInputSourceChanged
 
 # ============================================================
 # LEFT SIDE
@@ -104,8 +105,9 @@ sketchybar --add item spacer.2 right --set spacer.2 width=8
 
 # --- IME ---
 sketchybar --add item ime right \
+           --subscribe ime input_source_changed system_woke \
            --set ime \
-             update_freq=1 \
+             update_freq=0 \
              width=52 \
              icon.width=18 \
              icon.align=center \
