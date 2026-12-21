@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 
-# Skip a tick if the previous sample is still running. Closing fd 9 releases the lock.
-exec 9>>"${TMPDIR:-/tmp}/sketchybar-cpu-$UID.lock" || exit 1
-/usr/bin/lockf -s -t 0 9 || exit 0
+source "${0%/*}/lock.sh" || exit 1
 
 # Without disk columns, the third column is idle CPU. The first row is since boot.
 set -o pipefail
