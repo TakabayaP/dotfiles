@@ -73,9 +73,10 @@ sketchybar --set "space.$CURRENT" background.drawing=on icon.color="$FG_COLOR"
 
 # --- Time ---
 sketchybar --add item time right \
+           --subscribe time system_woke \
            --set time \
              icon="󰥔" \
-             update_freq=1 \
+             update_freq=60 \
              padding_left=4 \
              padding_right=4 \
              background.color="$BRACKET_BG" \

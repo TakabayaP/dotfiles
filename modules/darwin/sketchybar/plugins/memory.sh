@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 
-PAGE_SIZE=$(sysctl -n hw.pagesize)
-TOTAL_MEM=$(sysctl -n hw.memsize)
+source "${0%/*}/lock.sh" || exit 1
 
-VMSTAT=$(vm_stat)
-ACTIVE=$(echo "$VMSTAT" | awk '/Pages active/ {gsub(/\./,"",$3); print $3}')
-WIRED=$(echo "$VMSTAT" | awk '/Pages wired/ {gsub(/\./,"",$4); print $4}')
-COMPRESSED=$(echo "$VMSTAT" | awk '/Pages occupied by compressor/ {gsub(/\./,"",$5); print $5}')
-
-USED_BYTES=$(( (ACTIVE + WIRED + COMPRESSED) * PAGE_SIZE ))
-USED_GB=$(echo "$USED_BYTES" | awk "{printf \"%.0f\", \$1/1024/1024/1024}")
-#TOTAL_GB=$(echo "$TOTAL_MEM" | awk "{printf \"%.0f\", \$1/1024/1024/1024}")
-RATIO=$(echo "$USED_BYTES $TOTAL_MEM" | awk '{printf "%.2f", $1/$2}')
-
-#sketchybar --set "$NAME" label="MEM ${USED_GB}/${TOTAL_GB}GB" --push "$NAME" "$RATIO"
-sketchybar --set "$NAME" label="MEM ${USED_GB}GB" --push "$NAME" "$RATIO"
+set -o pipefail
+export LC_ALL=C
+total="$(sysctl -n hw.memsize)" || exit 1
+sample="$(vm_stat | awk -v total="$total" '
+  /page size of/ { page_size = $(NF - 1) }
+  /^Pages active:/ { active = $NF }
+  /^Pages wired down:/ { wired = $NF }
+  /^Pages occupied by compressor:/ { compressed = $NF }
+  END {
+    if (total <= 0 || page_size <= 0 || active == "" || wired == "" || compressed == "") exit 1
+    used = (active + wired + compressed) * page_size
+    printf "%.0f %.2f", used / 1073741824, used / total
+  }
+')" || exit 1
+read -r gb ratio <<< "$sample"
+sketchybar --set "$NAME" label="MEM ${gb}GB" --push "$NAME" "$ratio"
